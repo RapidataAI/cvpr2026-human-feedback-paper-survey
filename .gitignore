@@ -1,4 +1,5 @@
 papers.json
 papers_with_abstracts.json
+raw.json
 *.pyc
 __pycache__/
