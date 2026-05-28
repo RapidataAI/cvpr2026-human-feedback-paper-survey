@@ -15,11 +15,12 @@ covering **all three conference days** (2026-06-05, 06, 07) and enriched with
 | Sheet | Contents |
 |---|---|
 | **README** | Methodology, counts, data sources, caveats |
-| **Industry-led** | Image/video/audio papers with ≥1 **industry company** affiliation (55). HF-limitation rows float to the top |
-| **Priority - HF limitations** | Media + preference term + explicit **human-feedback-limitation** language (31). Industry first within |
-| **Core - preference & reward** | All 146 high-signal papers, **sorted industry-first**, then HF-limitation. Green rows = industry, peach = HF-limitation |
-| **Authors** | One row per author (~1,080). Industry-affiliated authors first; green = industry author |
-| **Broad matches** | The 709 lower-relevance hits (mostly geometric "alignment"); not enriched |
+| **Feedback-loop & HF speed** | 22 papers selected by deep-reading the full PDFs for sentences where a human-acquisition token (human feedback, preference data, annotator, RLHF, …) co-occurs with a SPEED, LOOP, or ALTERNATIVE cue. Includes evidence quotes pulled from the paper body. |
+| **Industry-led** | 55 image/video/audio papers with ≥1 industry company affiliation |
+| **Priority - HF limitations** | 31 media + preference + HF-limitation-language papers |
+| **Core - preference & reward** | All 146 high-signal papers, sorted industry-first |
+| **Authors** | ~1,080 author rows, industry first |
+| **Broad matches** | 709 lower-relevance hits (mostly geometric "alignment"); not enriched |
 
 ## Headline numbers
 
@@ -46,13 +47,20 @@ covering **all three conference days** (2026-06-05, 06, 07) and enriched with
    expensive, scarce, noisy, subjective, hard-to-scale — in the same sentence).
 5. Ranked: HF-limitation first, then high-signal, then media.
 
-### Author & affiliation enrichment (the 51 high-signal papers)
+### Author & affiliation enrichment (146 high-signal papers across 3 days)
 
 6. Pulled the ordered author list from CVF `citation_author` metadata (complete).
 7. Downloaded each PDF and parsed the **first-page header** for institutions, emails and
    project/homepage URLs. "Companies" = industry (non-academic) affiliations, flagged
    heuristically. Per-author affiliation is mapped via author superscripts where the layout allows.
 8. Matched authors to **OpenAlex** for **ORCID** + profile links.
+
+### Feedback-loop / HF-speed deep-read (top 32 candidates → 22 confirmed)
+
+9. From the 146 high-signal papers, picked candidates whose title+abstract combined a human-feedback-acquisition token with a speed, loop, or alternative cue.
+10. **Downloaded full PDFs** (~350 pages, 268 MB) for the top 32 candidates and extracted all-page text.
+11. Searched full text for sentences with HF-acquisition + speed/loop/alt co-occurrence; required a **tight primary signal** (the cue ties to a specific human/annotation/preference token, not to training-convergence or sampling-throughput).
+12. Categorized: `complains-about-speed/cost` | `builds-feedback-loop` | `proposes-alternative-to-HF`. 22 papers passed.
 
 ## Caveats
 
@@ -81,4 +89,10 @@ python3 scripts/match_all.py         # match + classify across days -> matched_a
 python3 scripts/enrich_fetch_all.py  # enrich the 146 high-signal -> raw_all.json (reuses raw.json cache)
 python3 scripts/enrich_parse_all.py  # parse -> enriched_all.json
 python3 scripts/build_xlsx3.py       # industry-first workbook -> CVPR2026_preference_human_feedback_papers.xlsx
+
+# Feedback-loop & HF speed deep-read (v1.3):
+python3 scripts/speed_filter.py      # rank candidates by HF + speed/loop/alt cues
+python3 scripts/fetch_full_pdfs.py   # download + extract all pages for top 32 -> fulltext.json
+python3 scripts/extract_evidence.py  # find primary-signal sentences -> feedback_loop_papers.json
+python3 scripts/build_xlsx4.py       # rebuild with Feedback-loop sheet on top
 ```

@@ -4,5 +4,6 @@ raw.json
 raw_all.json
 all_papers.json
 day_*.json
+fulltext.json
 *.pyc
 __pycache__/
