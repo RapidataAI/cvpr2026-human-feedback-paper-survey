@@ -1,7 +1,5 @@
 import json, re
 
-RAW = json.load(open('/data/workspace/cvpr/raw.json'))
-
 FREE_MAIL = {'gmail.com','163.com','qq.com','126.com','outlook.com','hotmail.com','foxmail.com',
              'yahoo.com','icloud.com','sina.com','139.com','mail.com','protonmail.com'}
 
@@ -37,7 +35,7 @@ _KEEP = {'research','technology','university','intelligence','computing','scienc
          'engineering','systems','laboratory','institute','college','center','centre','group','lab','labs'}
 def clean_inst(nm):
     nm = clean(nm)
-    nm = re.sub(r'\d+$', '', nm).strip(' ,;·')           # trailing marker digit(s)
+    nm = re.sub(r'[\d∗*†‡§·•]+$', '', nm).strip(' ,;·')  # trailing markers / digits / symbols
     # strip trailing email-local-part-like lowercase tokens that leaked in (e.g. "Institute qiaosiyijoyies")
     while True:
         m = re.search(r'\s+([a-z][a-zA-Z0-9._\-]{3,})$', nm)
@@ -127,25 +125,33 @@ def match_orcid(authors, orc):
         out[a] = v or {'orcid': None, 'openalex': None}
     return out
 
-ALLP = {p['url']: p for p in json.load(open('/data/workspace/cvpr/matched.json'))}
-enriched = []
-for r in RAW:
-    base = dict(ALLP[r['url']])
-    base['authors'] = r.get('authors', [])
-    base['pdf_url'] = r.get('pdf_url')
-    base['pdf_size_mb'] = r.get('pdf_size_mb')
-    if r.get('page1_text'):
-        base.update(parse_header(r['page1_text'], base['authors']))
-    else:
-        base.update({'institutions': [], 'companies': [], 'emails': [], 'email_domains': [],
-                     'urls': [], 'author_affiliations': {}, 'raw_header': ''})
-    base['orcids'] = match_orcid(base['authors'], r.get('orcids'))
-    enriched.append(base)
+def run(raw_path, matched_path, out_path):
+    RAW = json.load(open(raw_path))
+    ALLP = {p['url']: p for p in json.load(open(matched_path))}
+    enriched = []
+    for r in RAW:
+        if r['url'] not in ALLP: continue
+        base = dict(ALLP[r['url']])
+        base['authors'] = r.get('authors', [])
+        base['day'] = r.get('day') or base.get('day')
+        base['pdf_url'] = r.get('pdf_url')
+        base['pdf_size_mb'] = r.get('pdf_size_mb')
+        if r.get('page1_text'):
+            base.update(parse_header(r['page1_text'], base['authors']))
+        else:
+            base.update({'institutions': [], 'companies': [], 'emails': [], 'email_domains': [],
+                         'urls': [], 'author_affiliations': {}, 'raw_header': ''})
+        base['orcids'] = match_orcid(base['authors'], r.get('orcids'))
+        enriched.append(base)
+    json.dump(enriched, open(out_path, 'w'), ensure_ascii=False)
+    return enriched
 
-json.dump(enriched, open('/data/workspace/cvpr/enriched.json', 'w'), ensure_ascii=False)
-print('enriched:', len(enriched))
-print('with institutions:', sum(1 for r in enriched if r['institutions']))
-print('with companies:', sum(1 for r in enriched if r['companies']))
-print('with emails:', sum(1 for r in enriched if r['emails']))
-print('with ORCID:', sum(1 for r in enriched if any(v.get('orcid') for v in r['orcids'].values())))
-print('with per-author affil:', sum(1 for r in enriched if r['author_affiliations']))
+if __name__ == '__main__':
+    enriched = run('/data/workspace/cvpr/raw.json', '/data/workspace/cvpr/matched.json',
+                   '/data/workspace/cvpr/enriched.json')
+    print('enriched:', len(enriched))
+    print('with institutions:', sum(1 for r in enriched if r['institutions']))
+    print('with companies:', sum(1 for r in enriched if r['companies']))
+    print('with emails:', sum(1 for r in enriched if r['emails']))
+    print('with ORCID:', sum(1 for r in enriched if any(v.get('orcid') for v in r['orcids'].values())))
+    print('with per-author affil:', sum(1 for r in enriched if r['author_affiliations']))

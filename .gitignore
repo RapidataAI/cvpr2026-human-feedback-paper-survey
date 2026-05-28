@@ -1,5 +1,8 @@
 papers.json
 papers_with_abstracts.json
 raw.json
+raw_all.json
+all_papers.json
+day_*.json
 *.pyc
 __pycache__/
